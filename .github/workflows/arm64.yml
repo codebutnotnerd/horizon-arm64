@@ -1,0 +1,30 @@
+name: build-arm64
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 360
+    env:
+      HORIZON_GAME_BUILD_ID: f1bb66f353cf67f2aa4665293fc75c8d91186fc7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dépendances système
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config cmake \
+            libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev \
+            libx11-dev libxcursor-dev libxi-dev libxrandr-dev libvulkan-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release
+      - name: Rassembler les binaires
+        run: |
+          mkdir out
+          find target/release -maxdepth 1 -type f -executable -exec cp {} out/ \;
+          tar czf horizon-linux-aarch64.tar.gz -C out .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon-linux-aarch64
+          path: horizon-linux-aarch64.tar.gz
